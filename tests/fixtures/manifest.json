@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2025-07-25T11:15:00Z",
+  "updatedAtIst": "2025-07-25 16:45 IST",
+  "lastTradingDate": "2025-07-25",
+  "lookbackYears": 5,
+  "symbolCount": 10,
+  "aliases": {
+    "ZOMATO": "ETERNAL",
+    "MCDOWELL-N": "UNITDSPR",
+    "L&TFH": "LTF",
+    "MINDTREE": "LTIM",
+    "CADILAHC": "ZYDUSLIFE",
+    "INFRATEL": "INDUSTOWER",
+    "SRTRANSFIN": "SHRIRAMFIN",
+    "MOTHERSUMI": "MOTHERSON",
+    "NIITTECH": "COFORGE",
+    "GMRINFRA": "GMRAIRPORT",
+    "ADANITRANS": "ADANIENSOL",
+    "TATACOFFEE": "TATACONSUM"
+  },
+  "slugOverrides": {
+    "M&M": "M_AND_M"
+  },
+  "symbols": [
+    "BAJAJ-AUTO",
+    "ETERNAL",
+    "HDFCBANK",
+    "INFY",
+    "M&M",
+    "RELIANCE",
+    "SBIN",
+    "TATASTEEL",
+    "TCS",
+    "UNITDSPR"
+  ]
+}
