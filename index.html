@@ -3,10 +3,129 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Chartink Backtest Analyzer</title>
+    <title>ChartScan: Target and Stoploss Backtest for Chartink CSVs</title>
+    <meta name="description" content="Upload a Chartink backtest CSV or Excel file and check whether each signal reached your target or stoploss first. Unofficial, with sample data and a worked example." />
+    <link rel="canonical" href="https://chartscan.theaadil.com/" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/site.css" />
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased">
+    <header class="site-bar site-noprint">
+      <a class="site-brand" href="https://theaadil.com/">theaadil.com</a>
+      <nav aria-label="Main">
+        <a href="https://theaadil.com/">Home</a>
+        <a href="https://theaadil.com/about">About</a>
+        <a href="https://theaadil.com/contact">Contact</a>
+      </nav>
+    </header>
     <div id="root"></div>
+    <main class="site-content site-noprint">
+      <h2>What ChartScan does</h2>
+      <p>
+        A Chartink backtest tells you which stocks matched a screener on which dates. ChartScan takes
+        that list and asks what happened next: did each stock reach your target first, or your
+        stoploss? It covers buy-side trades in NSE stocks.
+      </p>
+      <p>
+        It is for people who already use Chartink screeners and want to study past signals without
+        checking each chart by hand.
+      </p>
+      <p class="site-note">
+        ChartScan is not affiliated with, or endorsed by, Chartink or NSE. It is for education only
+        and is not investment advice. Past results do not guarantee future returns.
+      </p>
+
+      <h2>How to use it</h2>
+      <ol>
+        <li>Download the backtest results from your Chartink screener as a CSV file.</li>
+        <li>Drop the file into the box above. CSV and Excel files up to 10 MB work. To explore first, select <strong>Try Sample Chartink CSV</strong>.</li>
+        <li>Check the preview, especially the dates. If the day and month look swapped, change the date format.</li>
+        <li>Set your target and stoploss percentages. Both start at 5%.</li>
+        <li>Run the analysis, then review the results by stock or by trade.</li>
+        <li>Export the results as an Excel or CSV file if you want to keep them.</li>
+      </ol>
+      <p>The file needs a date and a stock symbol for each signal. Market cap and sector are optional.</p>
+
+      <h2>How results are calculated</h2>
+      <ol>
+        <li><strong>Entry:</strong> each signal is treated as a purchase at that day's closing price.</li>
+        <li><strong>Levels:</strong> the target is the entry price plus your target percentage. The stoploss is the entry price minus your stoploss percentage.</li>
+        <li><strong>Checking:</strong> starting from the next trading day, the daily high is compared with the target and the daily low with the stoploss.</li>
+        <li><strong>Result:</strong> the first level reached decides the trade.</li>
+      </ol>
+      <p>Every row is a separate trade, even when the same stock appears more than once.</p>
+
+      <h3>Worked example</h3>
+      <p>
+        Suppose a stock closes at ₹1,000 on the signal date and you use 5% for both settings. The
+        target is ₹1,050 and the stoploss is ₹950. These prices are made up for illustration.
+      </p>
+      <div class="site-scroll">
+        <table>
+          <thead>
+            <tr><th>Trading day</th><th>High</th><th>Low</th><th>Outcome</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Day 1</td><td>₹1,030</td><td>₹985</td><td>Neither level reached</td></tr>
+            <tr><td>Day 2</td><td>₹1,056</td><td>₹1,010</td><td>Target reached; return +5%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>If day 2 had also fallen to ₹945, both levels would have been reached on one day and the trade would be marked Ambiguous.</p>
+
+      <h2>What each status means</h2>
+      <ul>
+        <li><strong>Target Hit:</strong> the target was reached first.</li>
+        <li><strong>Stoploss Hit:</strong> the stoploss was reached first.</li>
+        <li><strong>Ambiguous:</strong> both were reached on the same day. Daily prices do not show which came first, so ChartScan does not guess.</li>
+        <li><strong>Open:</strong> neither has been reached yet. The latest closing price is used for the current return.</li>
+        <li><strong>Error:</strong> the row could not be checked, for example because the market was closed on that date.</li>
+      </ul>
+
+      <h3>How win rate is counted</h3>
+      <p>
+        Win rate is target hits divided by target hits plus stoploss hits. With 6 target hits, 4
+        stoploss hits, 1 ambiguous trade and 2 open trades, the win rate is 6 ÷ 10 = 60%. Ambiguous
+        and open trades are shown separately and are not part of the percentage.
+      </p>
+      <p>
+        A high win rate does not always mean a profit. With a 3% target and a 10% stoploss, one loss
+        cancels more than three wins.
+      </p>
+
+      <h2>Price data and limitations</h2>
+      <ul>
+        <li>Daily prices come from Yahoo Finance and are normally refreshed after the market closes on weekdays. They may contain errors or gaps.</li>
+        <li>Prices are adjusted for stock splits, so older prices can differ from the ones you remember.</li>
+        <li>Price history covers about five years. Earlier signals cannot be checked.</li>
+        <li>Some delisted, renamed or newly listed stocks may be missing.</li>
+        <li>Brokerage, taxes and slippage are not included.</li>
+        <li>If a stock opens beyond your target or stoploss, the result still uses the level you set. The trade is marked with a gap note because a real fill could differ.</li>
+      </ul>
+
+      <h2>Frequently asked questions</h2>
+      <h3>Is my file uploaded?</h3>
+      <p>
+        No. Your browser reads the file. It then downloads price files for the stocks in it and keeps
+        them in browser storage so the next run is faster.
+      </p>
+      <h3>Why does a row say the date was not a trading day?</h3>
+      <p>The date may be a weekend, a market holiday or before the stock was listed. Swapped days and months are another common cause.</p>
+      <h3>Can I change the target after the analysis?</h3>
+      <p>Yes. Change the target or stoploss on the results page and the figures update without uploading the file again.</p>
+      <h3>Does it work for short selling or intraday trades?</h3>
+      <p>No. It assumes a purchase at the day's close and uses daily prices only.</p>
+    </main>
+    <footer class="site-foot site-noprint">
+      <nav aria-label="Footer">
+        <a href="https://theaadil.com/">Home</a>
+        <a href="https://theaadil.com/about">About</a>
+        <a href="https://theaadil.com/contact">Contact</a>
+        <a href="https://theaadil.com/privacy-policy">Privacy Policy</a>
+        <a href="https://theaadil.com/terms-of-service">Terms and Disclaimer</a>
+      </nav>
+      <p>Independent tools by Aadil Khatri. Not affiliated with TCS, Chartink or NSE.</p>
+    </footer>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
