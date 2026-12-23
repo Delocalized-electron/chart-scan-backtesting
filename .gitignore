@@ -9,7 +9,6 @@ dist-ssr/
 public/data/
 
 # Firebase CLI local cache & emulator logs
-.firebaserc
 .firebase/
 firebase-debug.log
 firebase-debug.*.log
