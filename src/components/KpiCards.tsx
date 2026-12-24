@@ -11,6 +11,7 @@ import type { OverallSummary } from '../engine/types';
 
 interface KpiCardsProps {
   overall: OverallSummary;
+  monthlyBuyLimit: boolean;
 }
 
 function formatPct(value: number | null, decimals = 1): string {
@@ -23,7 +24,7 @@ function formatDays(value: number | null): string {
   return `${value.toFixed(1)}d`;
 }
 
-export function KpiCards({ overall }: KpiCardsProps) {
+export function KpiCards({ overall, monthlyBuyLimit }: KpiCardsProps) {
   const targetShare =
     overall.validTrades > 0 ? (overall.targetHit / overall.validTrades) * 100 : null;
   const slShare =
@@ -43,6 +44,7 @@ export function KpiCards({ overall }: KpiCardsProps) {
         <div className="mt-1 text-xs text-slate-500">
           {overall.uniqueStocks.toLocaleString('en-IN')} unique stocks ·{' '}
           {overall.validTrades.toLocaleString('en-IN')} valid
+          {monthlyBuyLimit && ` · ${overall.skipped.toLocaleString('en-IN')} skipped`}
         </div>
       </div>
 

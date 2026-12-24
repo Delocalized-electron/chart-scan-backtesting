@@ -48,6 +48,7 @@ Suppose your Chartink CSV lists `RELIANCE` on `04-07-2025`, and `RELIANCE` close
 4. **Set your Target % and Stoploss %**:
    - Both start at **5%** by default.
    - Type any numbers you want (e.g., Target `8%`, Stoploss `4%`) or tap a quick preset button.
+   - *Optional:* tick **Buy each stock only once a month** if you don't want repeat signals counted as extra trades. After a buy, that stock's signals are skipped until the same date next month (bought 4 July → next buy possible from 4 August). It is off by default, and you can also switch it on the results page.
 5. Click **Analyze Backtest**.
    - NSE end-of-day (EOD) prices load directly from the app's fast CDN—typically in **under 1–2 seconds** for 200 stocks on your first run, and **instantly** (zero download) if you run another check later the same day!
 
@@ -67,11 +68,12 @@ Every row in your CSV gets one clear outcome:
 | **Stoploss Hit** | 🔴 Red | On a trading day after entry, the stock's **Low** hit your Stoploss Price before its High ever hit your Target. |
 | **Ambiguous (Both Hit)** | 🟡 Amber | On the **exact same trading day**, the stock's High crossed your Target **and** its Low crossed your Stoploss. Because daily price data does not tell us whether the high or low happened first during market hours, the tool honestly labels it **Ambiguous** instead of guessing. |
 | **Open** | 🔵 Blue | From the day after entry right up to today, **neither** Target nor Stoploss has been touched yet. The trade is still running, and the tool shows its current gain/loss %. |
+| **Skipped** | ⚪ Gray | Only appears when **Buy each stock only once a month** is ticked. The stock was already bought within the past month, so this signal was not bought. The Notes column shows which buy it was. Skipped signals don't count in the win rate or averages. |
 | **Error** | ⚪ Gray | The row could not be evaluated (for example, a weekend/holiday date or a delisted ticker). See the **Errors & Warnings** tab for exact reasons. |
 
 ### Understanding Key Metrics
 
-- **Total Signals**: Every row in your CSV for that stock. If the same stock appeared 5 times in your Chartink screener on different dates (or even the same date), **all 5 rows are evaluated independently** as 5 separate trades.
+- **Total Signals**: Every row in your CSV for that stock. If the same stock appeared 5 times in your Chartink screener on different dates (or even the same date), **all 5 rows are evaluated independently** as 5 separate trades. With **Buy each stock only once a month** ticked, Total Signals still counts all 5, and the ones not bought are shown as Skipped.
 - **Win Rate (%)**:
   $$\text{Win Rate \%} = \frac{\text{Target Hit}}{\text{Target Hit} + \text{Stoploss Hit}} \times 100$$
   - *Why aren't Open or Ambiguous trades counted in Win Rate?* Open trades haven't finished yet, and Ambiguous trades could have been either a win or a loss. Keeping them visible in their own columns keeps your Win Rate honest.

@@ -3,6 +3,7 @@ import { AlertTriangle, BarChart3, Clock, Database } from 'lucide-react';
 import sampleChartinkCsv from './data/sampleChartink.csv?raw';
 import { aggregateByStock, aggregateOverall } from './engine/aggregator';
 import { runBacktest } from './engine/backtestEngine';
+import { applyMonthlyBuyLimit } from './engine/monthlyBuyLimit';
 import { parseBacktestFile, parseCsvText, type FileInputLike } from './engine/fileParser';
 import type {
   BacktestConfig,
@@ -51,6 +52,7 @@ export default function App() {
   const [parseResult, setParseResult] = useState<FileParseResult | null>(null);
 
   const [config, setConfig] = useState<BacktestConfig>({ targetPct: 5, stoplossPct: 5 });
+  const [monthlyBuyLimit, setMonthlyBuyLimit] = useState(false);
 
   // Step 3 price-loading state
   const [isFetching, setIsFetching] = useState(false);
@@ -260,13 +262,18 @@ export default function App() {
   };
 
   // Instant < 10 ms client-side backtest recalculation whenever Target % or Stoploss % changes
-  const trades = useMemo(() => {
+  const allTrades = useMemo(() => {
     if (!parseResult || step !== 'results') return [];
     return runBacktest(parseResult.rows, ohlcBySymbol, config, {
       lastTradingDate: manifest?.lastTradingDate,
       failedSymbols,
     });
   }, [parseResult, ohlcBySymbol, config, manifest?.lastTradingDate, failedSymbols, step]);
+
+  const trades = useMemo(
+    () => (monthlyBuyLimit ? applyMonthlyBuyLimit(allTrades) : allTrades),
+    [allTrades, monthlyBuyLimit],
+  );
 
   const stockSummaries = useMemo(
     () => (trades.length > 0 ? aggregateByStock(trades, config) : []),
@@ -283,8 +290,9 @@ export default function App() {
       overall,
       stockSummaries,
       trades,
+      monthlyBuyLimit,
     }),
-    [source?.fileName, config, manifest, overall, stockSummaries, trades],
+    [source?.fileName, config, manifest, overall, stockSummaries, trades, monthlyBuyLimit],
   );
 
   return (
@@ -353,6 +361,8 @@ export default function App() {
             manifest={manifest}
             config={config}
             onConfigChange={setConfig}
+            monthlyBuyLimit={monthlyBuyLimit}
+            onMonthlyBuyLimitChange={setMonthlyBuyLimit}
             onDateFormatModeChange={(mode) => void handleDateFormatChange(mode)}
             onColumnMappingApply={(mapping) => void handleColumnMappingApply(mapping)}
             onBack={handleResetToUpload}
@@ -382,11 +392,13 @@ export default function App() {
               fileName={source.fileName}
               config={config}
               onConfigChange={setConfig}
+              monthlyBuyLimit={monthlyBuyLimit}
+              onMonthlyBuyLimitChange={setMonthlyBuyLimit}
               onUploadAnother={handleResetToUpload}
               reportInput={reportInput}
             />
 
-            <KpiCards overall={overall} />
+            <KpiCards overall={overall} monthlyBuyLimit={monthlyBuyLimit} />
 
             {/* Result Tabs */}
             <div className="space-y-4">
@@ -433,6 +445,7 @@ export default function App() {
               {activeTab === 'stocks' && (
                 <StockSummaryTable
                   stockSummaries={stockSummaries}
+                  monthlyBuyLimit={monthlyBuyLimit}
                   onSelectStock={(symbol) => {
                     setSelectedStockFilter(symbol);
                     setActiveTab('trades');
@@ -443,6 +456,7 @@ export default function App() {
               {activeTab === 'trades' && (
                 <TradeDetailsTable
                   trades={trades}
+                  monthlyBuyLimit={monthlyBuyLimit}
                   stockFilter={selectedStockFilter}
                   onClearStockFilter={() => setSelectedStockFilter(null)}
                 />

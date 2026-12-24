@@ -85,7 +85,7 @@ Non-tech users often open Chartink's CSV in Excel, which silently reformats `DD-
 Invalid rows **never abort** the entire upload; they are isolated with a clear status and included in the **Errors & Warnings** view and export tab:
 - Missing or unparseable `date` → `INVALID_ROW` (`"Invalid date format: '...'"`).
 - Empty or invalid `symbol` → `INVALID_ROW` (`"Missing stock symbol"`).
-- Duplicate `(date, symbol)` rows → **Evaluated independently** per confirmed requirement (each CSV row is its own trade). A subtle informational badge notes if exact duplicates were present in the file.
+- Duplicate `(date, symbol)` rows → **Evaluated independently** per confirmed requirement (each CSV row is its own trade), unless the monthly buy limit (§4.5) is on. A subtle informational badge notes if exact duplicates were present in the file.
 
 ---
 
@@ -140,8 +140,9 @@ Given raw CSV `symbol`:
 |---|---|---|---|---|
 | `targetPct` | `number` | `5` | `0.1` to `500` | Independent Target % above entry Close |
 | `stoplossPct` | `number` | `5` | `0.1` to `99.9` | Independent Stoploss % below entry Close |
+| `monthlyBuyLimit` | `boolean` | `false` | on / off | Buy each stock at most once a month (§4.5) |
 
-Changing either value re-runs the pure TypeScript engine locally over the already-fetched OHLC data in **< 10 ms** without making any network requests.
+Changing any of these re-runs the pure TypeScript engine locally over the already-fetched OHLC data in **< 10 ms** without making any network requests.
 
 ### 4.2 Trade Evaluation Rules
 
@@ -195,6 +196,7 @@ For any group of trades (single stock or entire CSV):
 | `ambiguous` | Count of rows with `status === 'AMBIGUOUS'` |
 | `open` | Count of rows with `status === 'OPEN'` |
 | `errors` | Count of rows with `status ∈ {NON_TRADING_DATE, FUTURE_DATE, SYMBOL_NOT_FOUND, DATA_ERROR, INVALID_ROW}` |
+| `skipped` | Count of rows with `status === 'SKIPPED'` (`0` unless `monthlyBuyLimit` is on) |
 | `resolvedTrades` | `targetHit + stoplossHit` |
 | `winRatePct` | `resolvedTrades > 0 ? (targetHit / resolvedTrades) * 100 : null` |
 | `avgDaysToTarget` | Mean of `tradingDaysHeld` across `TARGET_HIT` rows (`null` if 0) |
@@ -204,11 +206,22 @@ For any group of trades (single stock or entire CSV):
 
 > **Why `AMBIGUOUS` is excluded from `resolvedTrades`**: Including ambiguous trades as either wins or losses biases the Win Rate artificially. Excluding them from the win-rate denominator while displaying the `Ambiguous` count prominently alongside Win Rate gives traders an honest, transparent picture.
 
+### 4.5 Optional Monthly Buy Limit
+
+Implemented in `src/engine/monthlyBuyLimit.ts` as a pass over the finished `TradeResult[]`. It is **off by default**; when off it does not run, and `runBacktest` is the same either way.
+
+1. Per normalized symbol, signals are taken in ascending `entryDate` order (rows sharing a date keep file order). Output keeps the original row order.
+2. A signal is bought if the symbol has no earlier buy, or if `entryDate >= addOneMonth(lastBuyDate)`. `addOneMonth` returns the same day next month, clamped to the month's last day (31 Jan → 28/29 Feb).
+3. Any other signal becomes **`SKIPPED`**: price, hit and return fields are cleared, and `notes` names the buy that blocked it. The gap is measured from the last **buy**, so skipped signals never extend it.
+4. `TARGET_HIT`, `STOPLOSS_HIT`, `AMBIGUOUS` and `OPEN` all count as buys. A trade that is still open does not block a new buy once the month has passed.
+5. Error rows were never bought: they keep their error status and do not start a gap.
+6. `SKIPPED` rows count in `totalSignals` and `skipped` only, never in `validTrades`, `resolvedTrades`, win rate, averages or expectancy.
+
 ---
 
 ## 5. Trade Outcome State Machine
 
-Every input row terminates in exactly one of nine deterministic states:
+The engine puts every input row in exactly one of nine deterministic states (the optional monthly buy limit in §4.5 can then replace a bought state with `SKIPPED`):
 
 ```mermaid
 stateDiagram-v2
@@ -290,7 +303,7 @@ export function evaluateTrade(
 | 7 | **Future entry dates** | Typo or Excel date swap (`MM/DD` read as future date). | Classify as **`FUTURE_DATE`**. If multiple future dates appear, suggest checking the `DD/MM` vs `MM/DD` toggle. |
 | 8 | **Missing / delisted / brand-new IPO tickers** | Entire backtest crashes on one 404 or wastes requests on dead symbols. | Check `manifest.json` (`aliases` → `symbols`) in **O(1)** before fetching. If absent (delisted stock or brand-new IPO prior to next daily sync), classify only that ticker's rows as **`SYMBOL_NOT_FOUND`** with zero network 404s while all other stocks succeed. |
 | 9 | **Ampersand & hyphenated NSE symbols** (`M&M`, `M&MFIN`, `BAJAJ-AUTO`) | Unsanitized `&` breaks static file paths or URL parameters. | Use deterministic `symbolToFileSlug()` (`M&M` → `/data/ohlc/M_AND_M.json`) indexed in `manifest.json`; Python `yfinance` fetches `M&M.NS` directly. |
-| 10 | **Repeated signals for same stock** | Deduplicating rows drops valid re-entries; re-fetching per row wastes bandwidth. | Download `/data/ohlc/{SLUG}.json` **once per unique normalized symbol** (or read from IndexedDB), then evaluate **every CSV row independently**. |
+| 10 | **Repeated signals for same stock** | Deduplicating rows drops valid re-entries; re-fetching per row wastes bandwidth. | Download `/data/ohlc/{SLUG}.json` **once per unique normalized symbol** (or read from IndexedDB), then evaluate **every CSV row independently**. Users who don't want repeat buys can turn on the monthly buy limit (§4.5). |
 | 11 | **Null / missing OHLC bars on halt days** | `null >= targetPrice` coerces `null` to `0` in JS (`0 <= stoplossPrice` becomes `true`!). | Strip any candle where `open`, `high`, `low`, or `close` is `null`, `NaN`, or `<= 0` during the daily Python EOD build **and** guard in the TypeScript engine. |
 | 12 | **Excel CSV re-save date mangling** | `DD-MM-YYYY` turns into `DD/MM/YYYY`, `DD-MMM-YY`, timestamps, or Excel serial numbers. | Support all 6 formats in parser + show human-readable Pre-Run Preview (`04 Jul 2025`) before running. |
 
@@ -471,13 +484,13 @@ flowchart LR
 ## 10. CSV & Multi-Sheet Excel (`.xlsx`) Export Schema
 
 All exports are generated **100% client-side** (zero server upload). Filenames include parameters and timestamp:  
-`chartink-backtest-T5-SL5-2026-12-22.xlsx`.
+`chartink-backtest-T5-SL5-2026-12-22.xlsx`, or `chartink-backtest-T5-SL5-once-a-month-2026-12-22.xlsx` when the monthly buy limit is on.
 
 ### 10.1 Multi-Sheet Excel Workbook Structure
 
 | Sheet # | Sheet Name | Contents |
 |---|---|---|
-| 1 | `Overview` | Metadata (source filename, generated timestamp IST, NSE EOD data cutoff date, Target %, Stoploss %, evaluation basis) + Overall Summary KPIs + plain-English metric definitions |
+| 1 | `Overview` | Metadata (source filename, generated timestamp IST, NSE EOD data cutoff date, Target %, Stoploss %, evaluation basis, and the buy limit when on) + Overall Summary KPIs + plain-English metric definitions |
 | 2 | `Stock Summary` | One row per unique stock, sorted by `Total Signals` descending |
 | 3 | `Trade Details` | One row per input CSV row in original order, with full pricing & outcome audit trail |
 | 4 | `Errors & Warnings` | Filtered list of error rows (`NON_TRADING_DATE`, `SYMBOL_NOT_FOUND`, `FUTURE_DATE`, `INVALID_ROW`, `DATA_ERROR`) plus any symbol alias renames applied |
@@ -500,6 +513,7 @@ All exports are generated **100% client-side** (zero server upload). Filenames i
 | `Avg Days to Target` | Decimal (1 dp) | `8.4` |
 | `Avg Days to Stoploss` | Decimal (1 dp) | `5.3` |
 | `Avg Days to Hit` | Decimal (1 dp) | `7.5` |
+| `Skipped` *(only when the monthly buy limit is on)* | Integer | `2` |
 
 ### 10.3 `Trade Details` Columns (Excel Sheet 3 & Trade Details CSV)
 

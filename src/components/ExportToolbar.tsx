@@ -28,7 +28,7 @@ export function ExportToolbar({ reportInput }: ExportToolbarProps) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 xl:shrink-0">
       <button
         type="button"
         disabled={isExportingExcel}
@@ -45,7 +45,13 @@ export function ExportToolbar({ reportInput }: ExportToolbarProps) {
 
       <button
         type="button"
-        onClick={() => downloadStockSummaryCsv(reportInput.stockSummaries, reportInput.config)}
+        onClick={() =>
+          downloadStockSummaryCsv(
+            reportInput.stockSummaries,
+            reportInput.config,
+            reportInput.monthlyBuyLimit,
+          )
+        }
         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
       >
         <Download className="h-3.5 w-3.5 text-slate-500" />
@@ -54,7 +60,13 @@ export function ExportToolbar({ reportInput }: ExportToolbarProps) {
 
       <button
         type="button"
-        onClick={() => downloadTradeDetailsCsv(reportInput.trades, reportInput.config)}
+        onClick={() =>
+          downloadTradeDetailsCsv(
+            reportInput.trades,
+            reportInput.config,
+            reportInput.monthlyBuyLimit,
+          )
+        }
         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
       >
         <Download className="h-3.5 w-3.5 text-slate-500" />

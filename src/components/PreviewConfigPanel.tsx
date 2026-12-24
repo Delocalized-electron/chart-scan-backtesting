@@ -16,6 +16,7 @@ import type {
   DateFormatMode,
   FileParseResult,
 } from '../engine/types';
+import { MonthlyBuyLimitCheckbox } from './MonthlyBuyLimitCheckbox';
 import { PRESET_CONFIGS } from './presets';
 
 interface PreviewConfigPanelProps {
@@ -24,6 +25,8 @@ interface PreviewConfigPanelProps {
   manifest: DataManifest | null;
   config: BacktestConfig;
   onConfigChange: (next: BacktestConfig) => void;
+  monthlyBuyLimit: boolean;
+  onMonthlyBuyLimitChange: (next: boolean) => void;
   onDateFormatModeChange: (mode: DateFormatMode) => void;
   onColumnMappingApply: (mapping: ColumnMapping) => void;
   onBack: () => void;
@@ -36,6 +39,8 @@ export function PreviewConfigPanel({
   manifest,
   config,
   onConfigChange,
+  monthlyBuyLimit,
+  onMonthlyBuyLimitChange,
   onDateFormatModeChange,
   onColumnMappingApply,
   onBack,
@@ -309,8 +314,10 @@ export function PreviewConfigPanel({
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
               <span>
                 Found <strong>{parseResult.duplicateSignalCount}</strong> duplicate (date, symbol)
-                entries. Each CSV row will be evaluated independently as its own trade while prices
-                are downloaded only once per unique stock.
+                entries.{' '}
+                {monthlyBuyLimit
+                  ? 'At most one row of each will be bought; the rest will be marked Skipped.'
+                  : 'Each CSV row will be evaluated independently as its own trade while prices are downloaded only once per unique stock.'}
               </span>
             </div>
           )}
@@ -459,6 +466,11 @@ export function PreviewConfigPanel({
                   })}
                 </div>
               </div>
+
+              <MonthlyBuyLimitCheckbox
+                checked={monthlyBuyLimit}
+                onChange={onMonthlyBuyLimitChange}
+              />
             </div>
 
             <button

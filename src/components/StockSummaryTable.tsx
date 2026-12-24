@@ -12,12 +12,17 @@ import type { StockSummary } from '../engine/types';
 
 interface StockSummaryTableProps {
   stockSummaries: readonly StockSummary[];
+  monthlyBuyLimit: boolean;
   onSelectStock: (symbol: string) => void;
 }
 
 const columnHelper = createColumnHelper<StockSummary>();
 
-export function StockSummaryTable({ stockSummaries, onSelectStock }: StockSummaryTableProps) {
+export function StockSummaryTable({
+  stockSummaries,
+  monthlyBuyLimit,
+  onSelectStock,
+}: StockSummaryTableProps) {
   const [search, setSearch] = useState('');
   const [sectorFilter, setSectorFilter] = useState('');
   const [mcapFilter, setMcapFilter] = useState('');
@@ -107,6 +112,14 @@ export function StockSummaryTable({ stockSummaries, onSelectStock }: StockSummar
           </span>
         ),
       }),
+      columnHelper.accessor('skipped', {
+        header: 'Skipped',
+        cell: (info) => (
+          <span className={info.getValue() > 0 ? 'font-medium text-slate-700' : 'text-slate-400'}>
+            {info.getValue()}
+          </span>
+        ),
+      }),
       columnHelper.accessor('winRatePct', {
         header: 'Win Rate',
         sortUndefined: 'last',
@@ -157,7 +170,7 @@ export function StockSummaryTable({ stockSummaries, onSelectStock }: StockSummar
   const table = useReactTable({
     data: filteredData,
     columns,
-    state: { sorting },
+    state: { sorting, columnVisibility: { skipped: monthlyBuyLimit } },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),

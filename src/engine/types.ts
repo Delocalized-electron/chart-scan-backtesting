@@ -94,7 +94,8 @@ export type TradeStatus =
   | 'FUTURE_DATE'
   | 'SYMBOL_NOT_FOUND'
   | 'DATA_ERROR'
-  | 'INVALID_ROW';
+  | 'INVALID_ROW'
+  | 'SKIPPED';
 
 export interface BacktestConfig {
   targetPct: number;
@@ -140,6 +141,7 @@ export interface StockSummary {
   ambiguous: number;
   open: number;
   errors: number;
+  skipped: number;
   resolvedTrades: number;
   winRatePct: number | null;
   avgDaysToTarget: number | null;
@@ -157,6 +159,7 @@ export interface OverallSummary {
   ambiguous: number;
   open: number;
   errors: number;
+  skipped: number;
   resolvedTrades: number;
   winRatePct: number | null;
   avgDaysToTarget: number | null;

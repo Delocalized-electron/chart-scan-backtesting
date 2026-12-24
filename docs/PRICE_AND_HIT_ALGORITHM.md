@@ -308,6 +308,7 @@ For any group of trades (one stock or the entire file):
 | Metric | Formula | Null Condition / Notes |
 |---|---|---|
 | `totalSignals` | Count of all rows in group | Every CSV row counts once |
+| `skipped` | Count of `SKIPPED` rows | Always `0` unless the monthly buy limit is on (§7.3) |
 | `resolvedTrades` | $\text{targetHit} + \text{stoplossHit}$ | Excludes `AMBIGUOUS`, `OPEN`, and error statuses |
 | `validTrades` *(overall)* | $\text{targetHit} + \text{stoplossHit} + \text{ambiguous} + \text{open}$ | All rows with valid entry price evaluation |
 | `uniqueStocks` *(overall)* | Count of distinct non-empty normalized `trade.symbol` values | Empty-symbol `INVALID_ROW` entries excluded |
@@ -324,6 +325,17 @@ For any group of trades (one stock or the entire file):
 3. Per-stock summaries are sorted deterministically by:
    - **Primary**: `totalSignals` **descending** (`b.totalSignals - a.totalSignals`)
    - **Tie-breaker**: `symbol` **ascending** lexicographically (`a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0`)
+
+### 7.3 Optional Monthly Buy Limit (Runs Before Aggregation)
+
+Implemented in `src/engine/monthlyBuyLimit.ts` as a pass over the finished `TradeResult[]`. It is **off by default**; when off it does not run, and `runBacktest` is the same either way.
+
+1. Per normalized symbol, signals are taken in ascending `entryDate` order (rows sharing a date keep file order). Output keeps the original row order.
+2. A signal is bought if the symbol has no earlier buy, or if `entryDate >= addOneMonth(lastBuyDate)`. `addOneMonth` returns the same day next month, clamped to the month's last day (31 Jan → 28/29 Feb).
+3. Any other signal becomes **`SKIPPED`**: price, hit and return fields are cleared, and `notes` names the buy that blocked it. The gap is measured from the last **buy**, so skipped signals never extend it.
+4. `TARGET_HIT`, `STOPLOSS_HIT`, `AMBIGUOUS` and `OPEN` all count as buys. A trade that is still open does not block a new buy once the month has passed.
+5. Error rows were never bought: they keep their error status and do not start a gap.
+6. `SKIPPED` rows count in `totalSignals` and `skipped` only, never in `validTrades`, `resolvedTrades`, win rate, averages or expectancy.
 
 ---
 
@@ -348,5 +360,5 @@ Let $R$ = number of CSV rows, $U$ = unique normalized symbols, $N$ = candles per
 1. **Theoretical Target/SL Exit vs. Gap-Open Slippage**: On `TARGET_HIT` and `STOPLOSS_HIT`, `exitOrCurrentPrice` reports `targetPrice` / `stoplossPrice` and `returnPct` reports `+targetPct` / `-stoplossPct` for clean statistical consistency. On overnight gaps that jump past the threshold, real execution happens near `bar.open` (better on gap-ups, worse on gap-downs); the engine surfaces this transparently via `gapFlag = true` and `notes = "Gap open at ₹X (±Y%)"`.
 2. **Daily Candle Intraday-Order Limitation**: Daily OHLC bars do not contain minute-level timestamps. When a single day breaches both Target and Stoploss, the engine refuses to guess and marks the trade **`AMBIGUOUS`**, excluding it from `resolvedTrades` / Win Rate while keeping it visible in its own count.
 3. **Zero Friction / Execution Costs**: Brokerage, STT, GST, SEBI turnover fees, stamp duty, bid-ask slippage, and upper/lower circuit locks are **not** modeled.
-4. **Independent Row Evaluation**: Every CSV row is evaluated independently as its own trade—even when a stock signals multiple times before an earlier signal resolves. Portfolio capital limits and position sizing are intentionally out of scope.
+4. **Independent Row Evaluation**: Every CSV row is evaluated independently as its own trade—even when a stock signals multiple times before an earlier signal resolves—unless the optional monthly buy limit (§7.3) is on. Portfolio capital limits and position sizing are intentionally out of scope.
 5. **Dividend Exclusion**: Split-adjusted OHLC excludes cash dividends so entry `Close` and intraday `High`/`Low` remain strictly commensurate.

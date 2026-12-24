@@ -2,12 +2,15 @@ import { Upload } from 'lucide-react';
 import type { BacktestConfig } from '../engine/types';
 import type { ExportReportInput } from '../services/exporter';
 import { ExportToolbar } from './ExportToolbar';
+import { MonthlyBuyLimitCheckbox } from './MonthlyBuyLimitCheckbox';
 import { PRESET_CONFIGS } from './presets';
 
 interface ParameterBarProps {
   fileName: string;
   config: BacktestConfig;
   onConfigChange: (next: BacktestConfig) => void;
+  monthlyBuyLimit: boolean;
+  onMonthlyBuyLimitChange: (next: boolean) => void;
   onUploadAnother: () => void;
   reportInput: ExportReportInput;
 }
@@ -16,6 +19,8 @@ export function ParameterBar({
   fileName,
   config,
   onConfigChange,
+  monthlyBuyLimit,
+  onMonthlyBuyLimitChange,
   onUploadAnother,
   reportInput,
 }: ParameterBarProps) {
@@ -107,6 +112,11 @@ export function ParameterBar({
                 );
               })}
             </div>
+
+            <MonthlyBuyLimitCheckbox
+              checked={monthlyBuyLimit}
+              onChange={onMonthlyBuyLimitChange}
+            />
           </div>
         </div>
 

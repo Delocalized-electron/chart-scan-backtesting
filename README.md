@@ -16,7 +16,7 @@ Given a Chartink backtest history CSV (`date, symbol, marketcapname, sector`, `D
 - **Configurable Parameters**: Independent **Target %** and **Stoploss %** inputs (both default to **5%**). Changing either percentage recalculates 1,000+ trades in **< 10 ms** inside the browser with **zero extra network requests**.
 - **Honest Outcome Classification**:
   - `TARGET_HIT` · `STOPLOSS_HIT` · `AMBIGUOUS` *(both breached on the exact same trading day)* · `OPEN` *(neither hit yet)* · Row-level Errors (`NON_TRADING_DATE`, `FUTURE_DATE`, `SYMBOL_NOT_FOUND`, `INVALID_ROW`).
-  - Repeat signals for the same stock are **evaluated independently** (each CSV row = one trade), while historical OHLC data is fetched only once per unique symbol.
+  - Repeat signals for the same stock are **evaluated independently** (each CSV row = one trade) unless the optional **Buy each stock only once a month** checkbox is on, while historical OHLC data is fetched only once per unique symbol.
 - **Built for Non-Tech Users**:
   - Stateless public web app on your **existing custom domain** (free HTTPS) — drag-and-drop `.csv` or `.xlsx`, one-click sample CSV demo, visual date preview (`04 Jul 2025`) to catch Excel date-mangling, **< 1 second** static CDN price loading, and zero login.
   - **Privacy-first**: Uploaded CSV stays 100% inside the user's browser; the browser simply downloads pre-built public NSE EOD JSON files from the same domain.

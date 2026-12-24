@@ -21,6 +21,7 @@ interface GroupAccumulator {
   ambiguous: number;
   open: number;
   errors: number;
+  skipped: number;
   targetDaysSum: number;
   stoplossDaysSum: number;
 }
@@ -33,6 +34,7 @@ function createAccumulator(): GroupAccumulator {
     ambiguous: 0,
     open: 0,
     errors: 0,
+    skipped: 0,
     targetDaysSum: 0,
     stoplossDaysSum: 0,
   };
@@ -58,6 +60,9 @@ function recordTrade(acc: GroupAccumulator, trade: TradeResult): void {
       break;
     case 'OPEN':
       acc.open++;
+      break;
+    case 'SKIPPED':
+      acc.skipped++;
       break;
     default:
       if (ERROR_TRADE_STATUSES.has(trade.status)) {
@@ -87,6 +92,7 @@ function finalizeMetrics(acc: GroupAccumulator, config: BacktestConfig) {
     ambiguous: acc.ambiguous,
     open: acc.open,
     errors: acc.errors,
+    skipped: acc.skipped,
     resolvedTrades,
     winRatePct,
     avgDaysToTarget,

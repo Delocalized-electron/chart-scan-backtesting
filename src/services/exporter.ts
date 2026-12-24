@@ -16,6 +16,7 @@ export interface ExportReportInput {
   stockSummaries: readonly StockSummary[];
   trades: readonly TradeResult[];
   generatedAt?: Date;
+  monthlyBuyLimit?: boolean;
 }
 
 const UTF8_BOM = '\uFEFF';
@@ -35,14 +36,16 @@ export function buildExportFilename(
   suffix: 'report' | 'stock-summary' | 'trade-details',
   ext: 'xlsx' | 'csv',
   date: Date = new Date(),
+  monthlyBuyLimit = false,
 ): string {
   const dateStamp = getTodayIst(date);
   const t = String(config.targetPct).replace(/\./g, '_');
   const sl = String(config.stoplossPct).replace(/\./g, '_');
+  const limit = monthlyBuyLimit ? '-once-a-month' : '';
   if (suffix === 'report') {
-    return `chartink-backtest-T${t}-SL${sl}-${dateStamp}.${ext}`;
+    return `chartink-backtest-T${t}-SL${sl}${limit}-${dateStamp}.${ext}`;
   }
-  return `chartink-backtest-${suffix}-T${t}-SL${sl}-${dateStamp}.${ext}`;
+  return `chartink-backtest-${suffix}-T${t}-SL${sl}${limit}-${dateStamp}.${ext}`;
 }
 
 export function escapeCsvCell(value: unknown): string {
@@ -114,7 +117,15 @@ export const ERRORS_WARNINGS_HEADERS = [
   'Details',
 ] as const;
 
-export function buildStockSummaryCsv(stockSummaries: readonly StockSummary[]): string {
+/** The Skipped column goes last, and only when the monthly buy limit is on. */
+function stockSummaryHeaders(monthlyBuyLimit: boolean): string[] {
+  return monthlyBuyLimit ? [...STOCK_SUMMARY_HEADERS, 'Skipped'] : [...STOCK_SUMMARY_HEADERS];
+}
+
+export function buildStockSummaryCsv(
+  stockSummaries: readonly StockSummary[],
+  monthlyBuyLimit = false,
+): string {
   const rows = stockSummaries.map((s) => [
     s.symbol,
     s.yahooSymbol,
@@ -130,8 +141,9 @@ export function buildStockSummaryCsv(stockSummaries: readonly StockSummary[]): s
     formatNum(s.avgDaysToTarget, 1),
     formatNum(s.avgDaysToStoploss, 1),
     formatNum(s.avgDaysToHit, 1),
+    ...(monthlyBuyLimit ? [s.skipped] : []),
   ]);
-  return toCsvLines(STOCK_SUMMARY_HEADERS, rows);
+  return toCsvLines(stockSummaryHeaders(monthlyBuyLimit), rows);
 }
 
 export function buildTradeDetailsCsv(trades: readonly TradeResult[]): string {
@@ -201,6 +213,7 @@ export async function buildExcelWorkbookBuffer(input: ExportReportInput): Promis
   const ExcelJS = ExcelJSModule.default ?? ExcelJSModule;
   const workbook = new ExcelJS.Workbook();
   const generatedAt = input.generatedAt ?? new Date();
+  const monthlyBuyLimit = input.monthlyBuyLimit ?? false;
 
   workbook.creator = 'Chartink Backtest Analyzer';
   workbook.created = generatedAt;
@@ -224,6 +237,15 @@ export async function buildExcelWorkbookBuffer(input: ExportReportInput): Promis
     ],
     ['Target (%)', input.config.targetPct, 'Long target above entry Close: Entry Close × (1 + Target% / 100)'],
     ['Stoploss (%)', input.config.stoplossPct, 'Long stoploss below entry Close: Entry Close × (1 - Stoploss% / 100)'],
+    ...(monthlyBuyLimit
+      ? [
+          [
+            'Buy Limit',
+            'Each stock once a month',
+            'After a buy, signals for the same stock are skipped until the same date next month',
+          ] satisfies [string, string, string],
+        ]
+      : []),
     [
       'Evaluation Basis',
       'Long-Only at Entry Close (Intraday High/Low Triggers)',
@@ -238,6 +260,15 @@ export async function buildExcelWorkbookBuffer(input: ExportReportInput): Promis
     ['Ambiguous (Both Hit)', input.overall.ambiguous, 'Both Target and Stoploss breached on the exact same trading day'],
     ['Open', input.overall.open, 'Neither Target nor Stoploss hit through latest EOD bar'],
     ['Errors', input.overall.errors, 'NON_TRADING_DATE, FUTURE_DATE, SYMBOL_NOT_FOUND, DATA_ERROR, INVALID_ROW'],
+    ...(monthlyBuyLimit
+      ? [
+          [
+            'Skipped',
+            input.overall.skipped,
+            'Signals not bought because of the monthly buy limit (excluded from Valid Trades)',
+          ] satisfies [string, number, string],
+        ]
+      : []),
     ['Resolved Trades', input.overall.resolvedTrades, 'Target Hit + Stoploss Hit (Win Rate denominator)'],
     [
       'Win Rate (%)',
@@ -281,7 +312,7 @@ export async function buildExcelWorkbookBuffer(input: ExportReportInput): Promis
   const stockSheet = workbook.addWorksheet('Stock Summary', {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
-  stockSheet.addRow([...STOCK_SUMMARY_HEADERS]);
+  stockSheet.addRow(stockSummaryHeaders(monthlyBuyLimit));
   styleHeaderRow(stockSheet.getRow(1));
 
   for (const s of input.stockSummaries) {
@@ -300,6 +331,7 @@ export async function buildExcelWorkbookBuffer(input: ExportReportInput): Promis
       s.avgDaysToTarget,
       s.avgDaysToStoploss,
       s.avgDaysToHit,
+      ...(monthlyBuyLimit ? [s.skipped] : []),
     ]);
     for (const colIdx of [5, 6, 7, 8, 9, 10]) {
       row.getCell(colIdx).numFmt = '#,##0';
@@ -409,24 +441,32 @@ function triggerBrowserDownload(blob: Blob, filename: string): void {
 export function downloadStockSummaryCsv(
   stockSummaries: readonly StockSummary[],
   config: BacktestConfig,
+  monthlyBuyLimit = false,
 ): void {
-  const csv = buildStockSummaryCsv(stockSummaries);
-  const filename = buildExportFilename(config, 'stock-summary', 'csv');
+  const csv = buildStockSummaryCsv(stockSummaries, monthlyBuyLimit);
+  const filename = buildExportFilename(config, 'stock-summary', 'csv', undefined, monthlyBuyLimit);
   triggerBrowserDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), filename);
 }
 
 export function downloadTradeDetailsCsv(
   trades: readonly TradeResult[],
   config: BacktestConfig,
+  monthlyBuyLimit = false,
 ): void {
   const csv = buildTradeDetailsCsv(trades);
-  const filename = buildExportFilename(config, 'trade-details', 'csv');
+  const filename = buildExportFilename(config, 'trade-details', 'csv', undefined, monthlyBuyLimit);
   triggerBrowserDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), filename);
 }
 
 export async function downloadExcelReport(input: ExportReportInput): Promise<void> {
   const bytes = await buildExcelWorkbookBuffer(input);
-  const filename = buildExportFilename(input.config, 'report', 'xlsx', input.generatedAt);
+  const filename = buildExportFilename(
+    input.config,
+    'report',
+    'xlsx',
+    input.generatedAt,
+    input.monthlyBuyLimit,
+  );
   const arrayBuffer = bytes.buffer.slice(
     bytes.byteOffset,
     bytes.byteOffset + bytes.byteLength,

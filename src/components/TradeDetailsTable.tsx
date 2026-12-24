@@ -22,10 +22,11 @@ import { ERROR_TRADE_STATUSES } from '../engine/aggregator';
 import { formatHumanDate } from '../engine/dateParser';
 import type { TradeResult, TradeStatus } from '../engine/types';
 
-type StatusFilter = 'ALL' | 'TARGET_HIT' | 'STOPLOSS_HIT' | 'AMBIGUOUS' | 'OPEN' | 'ERRORS';
+type StatusFilter = 'ALL' | 'TARGET_HIT' | 'STOPLOSS_HIT' | 'AMBIGUOUS' | 'OPEN' | 'SKIPPED' | 'ERRORS';
 
 interface TradeDetailsTableProps {
   trades: readonly TradeResult[];
+  monthlyBuyLimit: boolean;
   stockFilter: string | null;
   onClearStockFilter: () => void;
 }
@@ -69,6 +70,10 @@ const STATUS_BADGE_MAP: Record<TradeStatus, { label: string; className: string }
     label: 'Invalid Row',
     className: 'bg-slate-100 text-slate-700 ring-slate-200',
   },
+  SKIPPED: {
+    label: 'Skipped',
+    className: 'bg-slate-100 text-slate-500 ring-slate-200',
+  },
 };
 
 function formatPrice(val: number | null): string {
@@ -81,10 +86,13 @@ function formatPrice(val: number | null): string {
 
 export function TradeDetailsTable({
   trades,
+  monthlyBuyLimit,
   stockFilter,
   onClearStockFilter,
 }: TradeDetailsTableProps) {
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [selectedStatus, setStatusFilter] = useState<StatusFilter>('ALL');
+  // The Skipped chip disappears with the monthly limit, so don't leave its filter stuck on.
+  const statusFilter = selectedStatus === 'SKIPPED' && !monthlyBuyLimit ? 'ALL' : selectedStatus;
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([{ id: 'rowNumber', desc: false }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 50 });
@@ -94,17 +102,18 @@ export function TradeDetailsTable({
   }, [stockFilter, statusFilter, search]);
 
   const counts = useMemo(() => {
-    const c = { all: trades.length, target: 0, sl: 0, ambiguous: 0, open: 0, errors: 0 };
+    const c = { all: trades.length, target: 0, sl: 0, ambiguous: 0, open: 0, skipped: 0, errors: 0 };
     for (const t of trades) {
       if (stockFilter && t.symbol !== stockFilter) continue;
       if (t.status === 'TARGET_HIT') c.target++;
       else if (t.status === 'STOPLOSS_HIT') c.sl++;
       else if (t.status === 'AMBIGUOUS') c.ambiguous++;
       else if (t.status === 'OPEN') c.open++;
+      else if (t.status === 'SKIPPED') c.skipped++;
       else if (ERROR_TRADE_STATUSES.has(t.status)) c.errors++;
     }
     if (stockFilter) {
-      c.all = c.target + c.sl + c.ambiguous + c.open + c.errors;
+      c.all = c.target + c.sl + c.ambiguous + c.open + c.skipped + c.errors;
     }
     return c;
   }, [trades, stockFilter]);
@@ -271,6 +280,9 @@ export function TradeDetailsTable({
     { id: 'STOPLOSS_HIT', label: 'Stoploss Hit', count: counts.sl },
     { id: 'AMBIGUOUS', label: 'Ambiguous', count: counts.ambiguous },
     { id: 'OPEN', label: 'Open', count: counts.open },
+    ...(monthlyBuyLimit
+      ? [{ id: 'SKIPPED' as const, label: 'Skipped', count: counts.skipped }]
+      : []),
     { id: 'ERRORS', label: 'Errors', count: counts.errors },
   ];
 

@@ -88,6 +88,7 @@ const STOCK_SUMMARIES: StockSummary[] = [
     ambiguous: 0,
     open: 0,
     errors: 0,
+    skipped: 0,
     resolvedTrades: 1,
     winRatePct: 100,
     avgDaysToTarget: 2,
@@ -106,6 +107,7 @@ const STOCK_SUMMARIES: StockSummary[] = [
     ambiguous: 0,
     open: 0,
     errors: 1,
+    skipped: 0,
     resolvedTrades: 0,
     winRatePct: null,
     avgDaysToTarget: null,
@@ -124,6 +126,7 @@ const OVERALL: OverallSummary = {
   ambiguous: 0,
   open: 0,
   errors: 1,
+  skipped: 0,
   resolvedTrades: 1,
   winRatePct: 100,
   avgDaysToTarget: 2,
@@ -215,5 +218,45 @@ describe('exporter', () => {
     expect(errorsSheet.getRow(3).getCell(1).value).toBe('Alias Mapping');
     expect(errorsSheet.getRow(3).getCell(4).value).toBe('ZOMATO');
     expect(errorsSheet.getRow(3).getCell(5).value).toBe('ETERNAL');
+  });
+
+  it('adds the monthly buy limit to exports only when it is on', async () => {
+    const date = new Date('2026-12-22T11:30:00Z');
+    expect(buildExportFilename(CONFIG, 'report', 'xlsx', date, true)).toBe(
+      'chartink-backtest-T5-SL5-once-a-month-2026-12-22.xlsx',
+    );
+
+    const summaries = [{ ...STOCK_SUMMARIES[0], skipped: 3 }];
+    const lines = buildStockSummaryCsv(summaries, true).slice(1).trim().split('\r\n');
+    expect(lines[0]).toBe([...STOCK_SUMMARY_HEADERS, 'Skipped'].join(','));
+    expect(lines[1].endsWith(',3')).toBe(true);
+
+    const overviewFor = async (monthlyBuyLimit: boolean) => {
+      const bytes = await buildExcelWorkbookBuffer({
+        fileName: 'sampleChartink.csv',
+        config: CONFIG,
+        manifest: MANIFEST,
+        overall: { ...OVERALL, skipped: 3 },
+        stockSummaries: summaries,
+        trades: TRADES,
+        generatedAt: date,
+        monthlyBuyLimit,
+      });
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+      const values = new Map<unknown, unknown>();
+      wb.getWorksheet('Overview')!.eachRow((r) => values.set(r.getCell(1).value, r.getCell(2).value));
+      return { values, lastHeader: wb.getWorksheet('Stock Summary')!.getRow(1).getCell(15).value };
+    };
+
+    const on = await overviewFor(true);
+    expect(on.values.get('Buy Limit')).toBe('Each stock once a month');
+    expect(on.values.get('Skipped')).toBe(3);
+    expect(on.lastHeader).toBe('Skipped');
+
+    const off = await overviewFor(false);
+    expect(off.values.has('Buy Limit')).toBe(false);
+    expect(off.values.has('Skipped')).toBe(false);
+    expect(off.lastHeader).toBeNull();
   });
 });

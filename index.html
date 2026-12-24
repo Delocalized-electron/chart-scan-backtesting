@@ -53,7 +53,11 @@
         <li><strong>Checking:</strong> starting from the next trading day, the daily high is compared with the target and the daily low with the stoploss.</li>
         <li><strong>Result:</strong> the first level reached decides the trade.</li>
       </ol>
-      <p>Every row is a separate trade, even when the same stock appears more than once.</p>
+      <p>
+        Every row is a separate trade, even when the same stock appears more than once. To limit
+        this, tick <strong>Buy each stock only once a month</strong>. After a buy, that stock's
+        signals are skipped until the same date next month.
+      </p>
 
       <h3>Worked example</h3>
       <p>
@@ -79,6 +83,7 @@
         <li><strong>Stoploss Hit:</strong> the stoploss was reached first.</li>
         <li><strong>Ambiguous:</strong> both were reached on the same day. Daily prices do not show which came first, so ChartScan does not guess.</li>
         <li><strong>Open:</strong> neither has been reached yet. The latest closing price is used for the current return.</li>
+        <li><strong>Skipped:</strong> the once-a-month option is on and the stock was already bought within the past month. Skipped signals are not part of the win rate.</li>
         <li><strong>Error:</strong> the row could not be checked, for example because the market was closed on that date.</li>
       </ul>
 
