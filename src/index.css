@@ -1,1 +1,486 @@
 @import 'tailwindcss';
+@import './styles/base.css' layer(base);
+
+/* ChartScan in the Orchid theme. Tailwind's layout classes are untouched. This file
+   only changes what the colour, border, radius and shadow classes look like. */
+
+:root {
+  --bg: #ece1fa;
+  --ink: #2a1440;
+  --soft: #594670;
+  --main: #6c2eb7;
+  --accent: #bbdcfb;
+  --profit: #a8e3c6;
+  --loss: #ffa9b0;
+  --lilac: #d6c0f7;
+  --key: cubic-bezier(0.3, 2.2, 0.5, 1);
+}
+
+@theme {
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --text-xs: 13px;
+  --text-sm: 15px;
+
+  --color-slate-50: #f6f1fd;
+  --color-slate-100: #ece1fa;
+  --color-slate-200: #d9c9f0;
+  --color-slate-300: #7a6890;
+  --color-slate-400: #6b5982;
+  --color-slate-500: #594670;
+  --color-slate-600: #4c3963;
+  --color-slate-700: #3b2652;
+  --color-slate-800: #2f1947;
+  --color-slate-900: #2a1440;
+
+  --color-indigo-50: #ece1fa;
+  --color-indigo-100: #ece1fa;
+  --color-indigo-200: #2a1440;
+  --color-indigo-400: #6c2eb7;
+  --color-indigo-500: #6c2eb7;
+  --color-indigo-600: #6c2eb7;
+  --color-indigo-700: #5b2499;
+  --color-indigo-800: #2a1440;
+  --color-indigo-900: #2a1440;
+  --color-indigo-950: #2a1440;
+
+  --color-emerald-50: #a8e3c6;
+  --color-emerald-200: #2a1440;
+  --color-emerald-500: #6c2eb7;
+  --color-emerald-600: #135c40;
+  --color-emerald-700: #135c40;
+  --color-emerald-800: #2a1440;
+  --color-emerald-950: #2a1440;
+
+  --color-rose-50: #ffa9b0;
+  --color-rose-200: #2a1440;
+  --color-rose-400: #a3203a;
+  --color-rose-500: #6c2eb7;
+  --color-rose-600: #a3203a;
+  --color-rose-700: #a3203a;
+  --color-rose-800: #2a1440;
+
+  --color-blue-50: #bbdcfb;
+  --color-blue-200: #2a1440;
+  --color-blue-600: #1c4a85;
+  --color-blue-700: #1c4a85;
+  --color-blue-800: #2a1440;
+  --color-blue-900: #2a1440;
+
+  /* The warning family is lilac here, so nothing on the page is yellow */
+  --color-amber-50: #d6c0f7;
+  --color-amber-100: #ece1fa;
+  --color-amber-200: #2a1440;
+  --color-amber-500: #6c2eb7;
+  --color-amber-600: #5b2499;
+  --color-amber-700: #6c2eb7;
+  --color-amber-800: #2a1440;
+  --color-amber-900: #2a1440;
+  --color-amber-950: #2a1440;
+}
+
+/* The colours inside this image are --main and --ink */
+.foot::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12'%3E%3Cpath d='M-14 6Q-7 14 0 6T14 6T28 6T42 6V12H-14Z' fill='%236c2eb7'/%3E%3Cpath d='M-14 6Q-7 14 0 6T14 6T28 6T42 6' fill='none' stroke='%232a1440' stroke-width='2.5'/%3E%3C/svg%3E");
+}
+.key-sun .key-face {
+  background: var(--accent);
+}
+
+body {
+  background-color: var(--bg);
+}
+
+#root > div {
+  background: none;
+  color: var(--ink);
+}
+#root button,
+#root input,
+#root select {
+  font-family: inherit;
+}
+
+/* Solid colours: the faded /40 and /50 versions become the full colour */
+#root [class~='bg-emerald-50/40'] {
+  background-color: var(--profit);
+}
+#root [class~='bg-rose-50/40'] {
+  background-color: var(--loss);
+}
+#root [class~='bg-rose-50/50'] {
+  background-color: var(--loss);
+}
+#root :is([class~='bg-amber-50/40'], [class~='bg-amber-50/70']) {
+  background-color: var(--lilac);
+}
+#root [class~='bg-blue-50/40'] {
+  background-color: var(--accent);
+}
+#root :is([class~='bg-indigo-50/50'], [class~='bg-indigo-50/60']) {
+  background-color: var(--card);
+}
+#root [class*='/80'][class*='text-'] {
+  color: var(--ink);
+}
+
+/* App bar */
+#root header {
+  background: var(--card);
+  border: solid var(--ink);
+  border-width: 2px 0;
+}
+#root h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+#root h2,
+#root h3 {
+  font-family: var(--display);
+}
+#root main > .max-w-3xl h2 {
+  font:
+    700 clamp(30px, 4vw, 42px)/1.04 'DM Sans',
+    sans-serif;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+#root .rounded-xl.bg-indigo-600 {
+  border: 2px solid var(--ink);
+}
+#root footer {
+  background: none;
+  border-top: 2px solid var(--ink);
+}
+#root footer > div {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+/* Boxes */
+#root :is(.rounded-xl, .rounded-2xl).border {
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+}
+#root .rounded-2xl.border-2 {
+  border-color: var(--ink);
+  border-radius: 28px;
+  background-color: var(--card);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+#root .rounded-2xl.border-2 .rounded-2xl {
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background-color: var(--accent);
+  color: var(--ink);
+}
+#root .rounded-2xl.border-indigo-500 {
+  background-color: var(--bg);
+}
+#root :is(.shadow-xs, .shadow-sm, .shadow-2xs):is(.rounded-xl, .rounded-2xl):not(button) {
+  box-shadow: 4px 4px 0 var(--ink);
+}
+#root main > .max-w-3xl .grid > div {
+  box-shadow: 4px 4px 0 var(--ink);
+}
+#root .rounded-lg.border:not(button, input, select) {
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+}
+
+/* Result cards */
+#root .xl\:grid-cols-6 > div > .text-2xl {
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+#root .xl\:grid-cols-6 > div > .text-xs {
+  font-size: 12.5px;
+  letter-spacing: -0.01em;
+}
+#root .xl\:grid-cols-6 > div svg {
+  color: var(--ink);
+}
+#root .xl\:grid-cols-6 > div:last-child {
+  background: var(--main);
+}
+#root .xl\:grid-cols-6 > div:last-child :is(div, span, svg) {
+  color: #ffffff;
+}
+
+/* Buttons sit on a solid base and sink into it */
+#root :is(button.rounded-lg, button.rounded-xl, button.rounded-md.border) {
+  --d: 3px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  font-weight: 700;
+  box-shadow: var(--d) var(--d) 0 var(--ink);
+  transition:
+    transform 460ms var(--key),
+    box-shadow 460ms var(--key);
+}
+#root :is(button.rounded-lg, button.rounded-xl, button.rounded-md.border):active:not(:disabled) {
+  transform: translate(var(--d), var(--d));
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 60ms;
+  transition-timing-function: var(--press);
+}
+#root button.bg-emerald-600 {
+  background-color: var(--profit);
+  color: var(--ink);
+}
+
+/* Chips and tags */
+#root :is(button, span).rounded-full:not(.h-full) {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font-weight: 700;
+  --tw-ring-shadow: 0 0 #0000;
+}
+#root span.rounded-full[class*='text-'] {
+  color: var(--ink);
+}
+#root span.rounded-full.bg-indigo-600 {
+  color: #ffffff;
+}
+#root button.rounded-full {
+  transition:
+    transform 460ms var(--key),
+    background-color 160ms var(--glide);
+}
+#root button.rounded-full:active {
+  transform: scale(0.94);
+  transition-duration: 60ms;
+}
+#root button.rounded-full:not([class*='text-white']) {
+  background-color: var(--card);
+}
+#root button.rounded-full:not([class*='text-white']):hover {
+  background-color: var(--bg);
+}
+#root button.bg-slate-900 {
+  background-color: var(--main);
+}
+#root button.bg-slate-900 span {
+  color: #ffffff;
+}
+#root span.rounded-lg {
+  border: 2px solid var(--ink);
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* Date format switch */
+#root .inline-flex.rounded-lg.bg-slate-50 {
+  border-width: 2px;
+  background-color: var(--card);
+}
+#root .inline-flex.rounded-lg.bg-slate-50 > button {
+  border-radius: 9px;
+  font-weight: 700;
+}
+#root .inline-flex.rounded-lg.bg-slate-50 > button.bg-white {
+  background-color: var(--main);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* Fields */
+#root :is(input:not([type='checkbox'], [type='file']), select) {
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background-color: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+}
+#root input.bg-rose-50 {
+  background-color: var(--loss);
+}
+#root input::placeholder {
+  color: var(--soft);
+  font-weight: 500;
+  opacity: 1;
+}
+#root input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--main);
+}
+#root :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Tables */
+#root thead {
+  background-color: var(--bg);
+}
+#root thead th {
+  border-bottom: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+}
+#root tbody tr + tr td {
+  border-top: 1px solid rgb(42 20 64 / 0.22);
+}
+#root :is(thead, tbody).divide-y > tr,
+#root table.divide-y > * {
+  border-width: 0;
+}
+#root tbody td {
+  font-variant-numeric: tabular-nums;
+}
+#root tbody .font-mono {
+  font-family: 'DM Sans', sans-serif;
+}
+#root tbody tr:hover {
+  background-color: #f6f1fd;
+}
+#root tbody tr.bg-rose-50\/50:hover {
+  background-color: var(--loss);
+}
+#root .border-b.bg-slate-50,
+#root .border-t.bg-slate-50 {
+  border-color: var(--ink);
+  border-width: 0 0 2px;
+  background-color: var(--card);
+}
+#root .border-t.bg-slate-50 {
+  border-width: 2px 0 0;
+}
+#root .overflow-hidden > .bg-slate-50 + .overflow-x-auto thead {
+  background-color: var(--bg);
+}
+
+/* Settings bar and tabs */
+#root .sticky .border-slate-200 {
+  border-color: var(--ink);
+}
+#root .sticky {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+/* The bar's background reaches both edges of the window at any width */
+#root .sticky::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -100vmax;
+  background-color: var(--card);
+  border: solid var(--ink);
+  border-width: 2px 0;
+}
+#root > div {
+  overflow-x: clip;
+}
+#root nav button {
+  border-bottom-width: 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+#root nav button.border-indigo-600 {
+  color: var(--ink);
+  border-color: var(--main);
+}
+#root div:has(> nav) {
+  border-color: var(--ink);
+  border-bottom-width: 2px;
+}
+
+/* Progress */
+#root .h-2\.5.rounded-full {
+  box-sizing: content-box;
+  height: 14px;
+  border: 2px solid var(--ink);
+  background-color: var(--bg);
+}
+
+/* Guide, as on the backtesting tool */
+.guide {
+  max-width: 780px !important;
+  padding-top: 24px;
+  padding-bottom: clamp(56px, 8cqi, 104px);
+}
+.guide h2 {
+  margin: 48px 0 12px;
+  font-size: clamp(28px, 3.2cqi, 38px);
+  line-height: 1.08;
+}
+.guide h2:first-child {
+  margin-top: 0;
+}
+.guide h3 {
+  margin: 26px 0 6px;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.guide p {
+  margin-bottom: 14px;
+}
+.guide ul,
+.guide ol {
+  margin: 0 0 16px;
+  padding-left: 24px;
+}
+.guide ul {
+  list-style: disc;
+}
+.guide ol {
+  list-style: decimal;
+}
+.guide li {
+  margin-bottom: 6px;
+}
+.guide a {
+  font-weight: 700;
+  text-decoration: underline 1.5px;
+  text-underline-offset: 4px;
+}
+.guide .note {
+  margin: 20px 0;
+  padding: 14px 18px;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+}
+.guide .scroll {
+  overflow-x: auto;
+  margin-bottom: 16px;
+  padding: 4px 8px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+}
+.guide table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 17px;
+}
+.guide th {
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--ink);
+  text-align: left;
+}
+.guide td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgb(42 20 64 / 0.25);
+  vertical-align: top;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root button {
+    transition: none !important;
+  }
+}
+#root tr.bg-rose-50\/50 .text-rose-600 {
+  color: var(--ink);
+  font-weight: 700;
+}

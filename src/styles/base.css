@@ -1,0 +1,488 @@
+/* Shared by every page of theaadil.com. The three tools use public/site.css. */
+
+@import './fonts.css';
+
+:root {
+  --bg: #dfeaf6;
+  --card: #ffffff;
+  --ink: #18223f;
+  --soft: #46506c;
+  --main: #3350d8;
+  --sun: #ffd05c;
+  --coral: #ffb3a1;
+  --mint: #aee0c6;
+
+  --text: 'DM Sans', system-ui, sans-serif;
+  --display: 'Bricolage Grotesque', 'DM Sans', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Motion. Each curve has one job:
+     press  a key going down: fast, stops dead
+     glide  things arriving or changing size: quick start, long soft landing
+     draw   lines being drawn: speeds up, then slows, like a hand
+     key    a released key: springs past its rest height and settles
+     pop    small marks appearing: one gentle overshoot */
+  --press: cubic-bezier(0.2, 0, 0, 1);
+  --glide: cubic-bezier(0.16, 1, 0.3, 1);
+  --draw: cubic-bezier(0.65, 0, 0.35, 1);
+  --key: cubic-bezier(0.3, 2.2, 0.5, 1);
+  --pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --key: linear(
+      0,
+      0.069,
+      0.244,
+      0.478,
+      0.727,
+      0.953,
+      1.133,
+      1.254,
+      1.313,
+      1.317,
+      1.278,
+      1.212,
+      1.133,
+      1.055,
+      0.988,
+      0.938,
+      0.908,
+      0.897,
+      0.902,
+      0.919,
+      0.943,
+      0.968,
+      0.992,
+      1.011,
+      1.025,
+      1.032,
+      1.033,
+      1.029,
+      1.023,
+      1.015,
+      1.007,
+      1,
+      0.994,
+      0.991,
+      0.989,
+      0.99,
+      1
+    );
+    --pop: linear(
+      0,
+      0.042,
+      0.149,
+      0.295,
+      0.457,
+      0.618,
+      0.766,
+      0.892,
+      0.992,
+      1.066,
+      1.114,
+      1.14,
+      1.148,
+      1.141,
+      1.126,
+      1.104,
+      1.08,
+      1.056,
+      1.035,
+      1.016,
+      1.001,
+      0.99,
+      0.983,
+      0.979,
+      0.978,
+      0.979,
+      0.981,
+      0.985,
+      0.988,
+      0.992,
+      0.995,
+      0.998,
+      1,
+      1.001,
+      1.002,
+      1.003,
+      1
+    );
+  }
+}
+
+html {
+  scroll-padding-top: 24px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(rgb(24 34 63 / 0.12) 1px, transparent 1.4px),
+    radial-gradient(rgb(24 34 63 / 0.08) 1px, transparent 1.4px);
+  background-size:
+    9px 9px,
+    15px 15px;
+  color: var(--ink);
+  color-scheme: light;
+  font: 400 18px/1.55 var(--text);
+}
+
+/* The footer sits at the bottom of the window even when a page is short */
+.page {
+  container-type: inline-size;
+  display: grid;
+  grid-template: auto auto 1fr auto / minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.page > .wrap {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1280px;
+}
+
+.wrap {
+  max-width: 1184px;
+  margin: 0 auto;
+  padding-inline: clamp(16px, 4cqi, 48px);
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+
+h2,
+h3 {
+  font-family: var(--display);
+}
+
+h2 {
+  font-weight: 800;
+  font-size: clamp(30px, 3.4cqi, 42px);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+h3 {
+  font-weight: 700;
+  font-size: clamp(26px, 2.7cqi, 32px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.small {
+  font-size: 16px;
+}
+.mono {
+  font: 500 14px/1.5 var(--mono);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.foot :focus-visible {
+  outline-color: #ffffff;
+}
+
+/* Text links */
+
+.link {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline 1.5px;
+  text-underline-offset: 4px;
+}
+
+/* Keys: the dark base never moves, only the face does. The link or button itself
+   stays still too, so the pointer cannot fall off an edge while pressing. */
+
+.key {
+  --depth: 4px;
+  --radius: 16px;
+  --tilt: 0deg;
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: 700 18px/1.55 var(--text);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.key::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ink);
+  transform: translate(var(--depth), var(--depth));
+}
+
+.key-face {
+  display: block;
+  box-sizing: border-box;
+  padding: 12px 20px;
+  border: 2px solid var(--ink);
+  border-radius: inherit;
+  background: var(--card);
+}
+
+.key-main .key-face {
+  background: var(--main);
+  color: #ffffff;
+}
+.key-sun .key-face {
+  background: var(--sun);
+}
+.key-hero .key-face {
+  padding: 14px clamp(16px, 2cqi, 24px);
+}
+.key-nav {
+  --depth: 3px;
+  --radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.key-nav .key-face {
+  padding: 8px clamp(12px, 1.4cqi, 16px);
+}
+
+@media (hover: hover) {
+  .key:hover .key-face {
+    transform: translate(-1px, -1px);
+  }
+}
+
+.key:active .key-face,
+.key.is-down .key-face {
+  transform: translate(var(--depth), var(--depth)) rotate(var(--tilt));
+}
+
+/* The key for the page you are on stays pressed */
+.key[aria-current] .key-face {
+  transform: translate(var(--depth), var(--depth));
+}
+
+/* Header */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 8px;
+  padding-block: 24px;
+}
+
+.brand {
+  padding: 6px 0;
+  color: inherit;
+  font:
+    700 clamp(22px, 2.3cqi, 29px)/1.55 'Fredoka',
+    var(--text);
+  text-decoration: none;
+}
+
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(2px, 0.7cqi, 8px);
+}
+
+.nav-link {
+  padding: 10px clamp(8px, 1.2cqi, 14px);
+  color: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* One thick line, the same as under the headline */
+.nav-link span {
+  padding-bottom: 6px;
+  background: linear-gradient(var(--main) 0 0) 0 100% / 0 4px no-repeat;
+}
+
+.nav-link:hover span,
+.nav-link:focus-visible span,
+.nav-link[aria-current] span {
+  background-size: 100% 4px;
+}
+
+/* Page parts */
+
+h1 {
+  font: 700 clamp(52px, 7.5cqi, 94px)/0.96 var(--text);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.tool {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: clamp(22px, 3.2cqi, 36px);
+  border: 2px solid var(--ink);
+  border-radius: 28px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.coral {
+  background: var(--coral);
+}
+.mint {
+  background: var(--mint);
+}
+
+/* Footer */
+
+.foot {
+  position: relative;
+  background: var(--main);
+  color: #ffffff;
+}
+
+/* Wavy top edge, the same wave as .wave below. The colours inside the image are
+   --main and --ink. */
+.foot::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(100% - 1px);
+  height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12'%3E%3Cpath d='M-14 6Q-7 14 0 6T14 6T28 6T42 6V12H-14Z' fill='%233350d8'/%3E%3Cpath d='M-14 6Q-7 14 0 6T14 6T28 6T42 6' fill='none' stroke='%2318223f' stroke-width='2.5'/%3E%3C/svg%3E")
+    0 0 / 28px 12px;
+  background-repeat: round no-repeat;
+}
+.foot .wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-block: clamp(40px, 5cqi, 64px) 32px;
+}
+.foot-ask {
+  margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+.foot-ask > div {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.foot h2 {
+  margin-bottom: 8px;
+  font-size: clamp(34px, 4.4cqi, 54px);
+  line-height: 1.04;
+}
+
+.wave {
+  height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12'%3E%3Cpath d='M-14 6Q-7 14 0 6T14 6T28 6T42 6' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E")
+    0 0 / 28px 12px;
+  background-repeat: round no-repeat;
+}
+
+.foot-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 32px;
+  font-size: 16px;
+}
+
+.foot-end nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.foot-end .link {
+  padding: 9px 0;
+  font-weight: 400;
+}
+.foot-end p {
+  padding: 9px 0;
+}
+
+/* Motion. All of it sits behind this query, here and in home.css, so "reduce motion"
+   gets a finished, still page. */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .link {
+    transition:
+      text-decoration-thickness 180ms var(--glide),
+      text-underline-offset 180ms var(--glide);
+  }
+  .link:hover {
+    text-decoration-thickness: 3px;
+    text-underline-offset: 5px;
+  }
+
+  .nav-link span {
+    transition: background-size 320ms var(--glide);
+  }
+
+  .key-face {
+    transition: transform 520ms var(--key);
+  }
+  .key:active .key-face,
+  .key.is-down .key-face {
+    transition: transform 70ms var(--press);
+  }
+
+  /* useDrawWhenSeen adds .can-draw, then .is-seen once the line is on screen */
+  .wave.can-draw {
+    clip-path: inset(0 100% 0 0);
+  }
+  .wave.is-seen {
+    clip-path: inset(0);
+    transition: clip-path 1100ms var(--draw);
+  }
+}
+
+@media print {
+  .wave.can-draw {
+    clip-path: none;
+  }
+}
